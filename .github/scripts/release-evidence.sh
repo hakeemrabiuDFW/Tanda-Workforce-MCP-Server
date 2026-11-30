@@ -37,6 +37,7 @@ not_user_facing() {
 }
 
 # The "## Evidence" section of a PR body, without fenced code or inline code.
+# shellcheck disable=SC2016 # the backticks are literal, not expansions
 evidence_section() {
   tr -d '\r' | awk '
     /^## / { inside = ($0 ~ /^## Evidence[[:space:]]*$/); next }
