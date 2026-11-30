@@ -34,6 +34,10 @@ jobs:
           fi
           version=$(node -p "require('./package.json').version")
           {
+            echo "## Intent"
+            echo
+            echo "**Type:** release"
+            echo
             echo "## Release to production"
             echo "Merging ships \`staging\` to \`main\` and deploys production. Check staging first: https://tanda-mcp-stage-production.up.railway.app/health"
             echo

@@ -1,0 +1,85 @@
+name: pr-intent
+# Every PR into staging or main must say which user outcome it serves: the
+# "## Intent" block, checked by .github/scripts/pr-intent.sh (same file in all
+# four factory repos). pull_request_target runs this file and the script from
+# the target branch, never from the PR, so a PR cannot loosen the rule it is
+# judged by. It reads only the PR body and issues; the PR's code is never
+# checked out. Editing the PR body re-runs the check.
+#
+# A push to staging or main re-checks the PR it came from, so a merge that
+# skipped the check still shows up as a failed run.
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+    branches: [staging, main]
+  push:
+    branches: [staging, main]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash # -eo pipefail, so a failed check fails through tee
+
+jobs:
+  pr-intent:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts/pr-intent.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Self-test the rule
+        run: .github/scripts/pr-intent.sh --self-test
+      - name: Check the PR's Intent block
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/body.md"
+          .github/scripts/pr-intent.sh --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$HEAD_REF" \
+            "$RUNNER_TEMP/body.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  merged-pr-intent:
+    # Skips a branch being created (the branch guard restoring staging or main).
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts/pr-intent.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Re-check the merged PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq "[.[] | select(.merged_at != null and .base.ref == \"$BRANCH\")] | first | .number // empty")
+          if [ -z "$pr" ]; then
+            echo "pr-intent: FAIL. $SHA reached $BRANCH without a merged PR, so no business intent was checked." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .head.ref)
+          echo "Merged PR #$pr ($head → $BRANCH)" | tee -a "$GITHUB_STEP_SUMMARY"
+          .github/scripts/pr-intent.sh --repo "$GITHUB_REPOSITORY" --base "$BRANCH" --head "$head" \
+            "$RUNNER_TEMP/body.md" | tee -a "$GITHUB_STEP_SUMMARY"
