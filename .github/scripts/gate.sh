@@ -82,6 +82,13 @@ done
 [ "${#missing[@]}" -eq 0 ] ||
   reasons+=("PR body is missing PR template parts: ${missing[*]}")
 
+# The business-intent rule, the same file as the pr-intent check.
+pr_refs=$(gh pr view "$pr" --repo "$REPO" --json baseRefName,headRefName --jq '"\(.baseRefName) \(.headRefName)"')
+jq -r '.body // ""' <<<"$pr_json" > "$tmp/body.md"
+if ! intent=$("$here/pr-intent.sh" --repo "$REPO" --base "${pr_refs% *}" --head "${pr_refs#* }" "$tmp/body.md"); then
+  reasons+=("PR body has no valid \`## Intent\` (pr-intent): $(grep '^- ' <<<"$intent" | sed 's/^- //' | paste -sd ';' -)")
+fi
+
 rank() { case "$1" in low) echo 1 ;; medium) echo 2 ;; *) echo 3 ;; esac; }
 [ "$(rank "$risk")" -le "$(rank "$AUTO_MERGE_MAX_RISK")" ] ||
   reasons+=("\`risk:$risk\` is above the auto-merge scope (\`$AUTO_MERGE_MAX_RISK\`)")

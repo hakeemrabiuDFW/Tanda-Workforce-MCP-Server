@@ -1,10 +1,19 @@
-<!-- The merge gate (.github/scripts/gate.sh) requires every heading below. -->
+<!-- The merge gate (.github/scripts/gate.sh) requires every heading below, and the pr-intent check requires a filled-in ## Intent block. -->
 
 ## Summary
 
 Closes #
 
 What changed and why, in a few lines.
+
+## Intent
+
+<!-- The pr-intent check (.github/scripts/pr-intent.sh) fails the PR until every line below is filled in. -->
+**Type:** feature | bugfix | ci | codebase
+**Issue:** #
+**Serves:** #
+**Users get:** <who> can now <do what>, in one sentence
+**Proven by:** <the test, screenshot, smoke or live run that shows it works for users>
 
 ## Evidence
 
