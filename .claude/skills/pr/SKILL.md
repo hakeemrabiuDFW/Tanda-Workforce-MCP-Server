@@ -16,6 +16,14 @@ Use this template for writing the PR body:
 
 <diagram, diff-sketch, or tree>
 
+## Intent
+
+**Type:** feature | bugfix | ci | codebase
+**Issue:** #<n>
+**Serves:** #<n of the business-intent issue>
+**Users get:** <who> can now <do what>, in one sentence
+**Proven by:** <the test, screenshot, smoke or live run that shows it works for users>
+
 ## Evidence
 
 - **Before:** <screenshot/output/failing test run>
@@ -152,6 +160,27 @@ function expandSkill(command: string): string {
 Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
 
 You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+
+### Intent
+
+Every PR says which user outcome it serves. `.github/scripts/pr-intent.sh`
+checks it the same way in all four factory repos, and the `pr-intent` check
+on GitHub fails the PR until it passes. Replace every `<...>`:
+
+- **Type:** exactly one of `feature`, `bugfix`, `ci`, `codebase`.
+- **Issue:** the issue this PR does, in this repo.
+- **Serves:** the business-intent issue it serves: the same issue for a
+  feature or bugfix; for `ci` or `codebase`, the user-facing issue (here or in
+  another factory repo, as `owner/repo#N`) that the tooling work is for.
+- **Users get:** who can now do what, in 6 words or more.
+- **Proven by:** the test, screenshot, smoke, UAT or live run that shows it
+  works for users.
+
+The release PR (`staging` or `release/*` into `main`) uses only
+`**Type:** release`: each PR it carries already passed.
+
+Check it before opening the PR:
+`.github/scripts/pr-intent.sh --offline --repo <owner/repo> --base staging --head <branch> <body-file>`.
 
 ### Evidence
 
