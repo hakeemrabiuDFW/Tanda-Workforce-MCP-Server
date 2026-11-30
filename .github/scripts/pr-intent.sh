@@ -30,8 +30,8 @@
 #
 # This file is identical in the four factory repos (route-bid-mcp,
 # Tanda-Workforce-MCP-Server, martinez-ops-hub, Martinez-WhatsApp-Connector).
-# Change all four together. GitHub runs it from the target branch
-# (pull_request_target), so a PR cannot loosen the rule it is judged by.
+# Change all four together. The pr-intent workflow runs the target branch's
+# copy, so a PR cannot loosen the rule it is judged by.
 #
 #   pr-intent.sh --repo owner/name --base staging --head factory/12-x body.md
 #   pr-intent.sh --offline --repo owner/name --base staging --head x body.md

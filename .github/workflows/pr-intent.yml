@@ -1,16 +1,18 @@
 name: pr-intent
 # Every PR into staging or main must say which user outcome it serves: the
 # "## Intent" block, checked by .github/scripts/pr-intent.sh (same file in all
-# four factory repos). pull_request_target runs this file and the script from
-# the target branch, never from the PR, so a PR cannot loosen the rule it is
-# judged by. It reads only the PR body and issues; the PR's code is never
-# checked out. Editing the PR body re-runs the check.
+# four factory repos). The check runs the script from the target branch, never
+# the PR's copy, so a PR cannot loosen the rule it is judged by; it reads only
+# the PR body and issues. Editing the PR body re-runs the check. (It uses
+# pull_request, not pull_request_target: GitHub runs pull_request_target only
+# from the default branch, main, so it would never run on PRs into staging.
+# A PR that edits this file is a .github/ change, which Hakeem merges.)
 #
 # A push to staging or main re-checks the PR it came from, so a merge that
 # skipped the check still shows up as a failed run.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review]
     branches: [staging, main]
   push:
@@ -24,7 +26,7 @@ defaults:
 
 jobs:
   pr-intent:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
