@@ -28,8 +28,34 @@ jobs:
     permissions:
       contents: read
 
+  # Production only: every user-facing PR in the release has screenshots under
+  # "## Evidence" (.github/scripts/release-evidence.sh). Staging skips it.
+  release-evidence:
+    if: github.ref_name == 'staging' || github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.ref_name == 'main'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Every user-facing PR has screenshots
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A push compares with main before it; a manual run with the commit
+          # before the release merge.
+          base=${BEFORE:-$(git rev-parse HEAD^1)}
+          bash .github/scripts/release-evidence.sh "$base" "$(git rev-parse HEAD)"
+
   build:
-    needs: checks
+    needs: [checks, release-evidence]
     if: github.ref_name == 'staging' || github.ref_name == 'main'
     runs-on: ubuntu-latest
     permissions:
