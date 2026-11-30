@@ -56,6 +56,8 @@ branch = one PR. Production only ever receives what passed on staging.
     `.github/scripts/pr-intent.sh --offline --repo hakeemrabiuDFW/Tanda-Workforce-MCP-Server --base staging --head <branch> <body-file>`.
   The gate rejects a body missing any of these headings, and the required
   `pr-intent` check blocks the merge until the Intent block passes.
+  Never merge a PR while its `pr-intent` check is red or missing: fix the
+  `## Intent` block in the PR body (editing the body re-runs the check).
 - `pr-pipeline` runs checks plus the Standards and Spec Claude reviewers;
   `pr-gate` labels `risk:*`, posts the reviews and decides.
 - Fix every blocking finding and every failed check, then push again. Reply to
