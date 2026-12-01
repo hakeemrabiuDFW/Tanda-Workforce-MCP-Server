@@ -1,0 +1,42 @@
+name: release-gate
+# The release PR (staging -> main) shows before merging whether production
+# would take it: every user-facing PR it carries needs screenshots under
+# "## Evidence" (.github/scripts/release-evidence.sh). deploy.yml runs the same
+# check on main before building the production image, so a release without
+# them never deploys. Tests run in checks.yml on both. After adding
+# screenshots to a PR, re-run this check.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Every user-facing PR has screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # main's copy of the rules judges the release; the first release
+          # that adds them is judged by its own copy.
+          script=.github/scripts/release-evidence.sh
+          if [ ! -f "$script" ]; then
+            git fetch -q --depth=1 origin "$HEAD"
+            git show "$HEAD:$script" > "$RUNNER_TEMP/release-evidence.sh"
+            script="$RUNNER_TEMP/release-evidence.sh"
+          fi
+          bash "$script" "$BASE" "$HEAD"
