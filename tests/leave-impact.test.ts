@@ -135,6 +135,15 @@ describe('tanda_leave_impact', () => {
     expect(res.content.rows[0].shifts[0].suggested_fill.map((c) => c.user_id)).toContain(7);
   });
 
+  it('when Tanda answers 404 for unavailability (#135), still answers and says unavailability was not checked', async () => {
+    const { client } = tanda({ unavailability: () => ({ __status: 404, body: {} }) });
+    const res = await run(client, { from: DAY, to: NEXT });
+    expect(res.isError).toBeUndefined();
+    expect(res.content.warnings).toEqual([{ check: 'unavailability', reason: 'not available from Tanda (404)' }]);
+    expect(res.content.summary.checks_skipped).toEqual(['unavailability']);
+    expect(res.content.rows[0].shifts[0].suggested_fill.map((c) => c.user_id)).toContain(7);
+  });
+
   it('rejects bad arguments before calling Tanda', async () => {
     const { client, requests } = tanda();
     for (const args of [{ from: DAY, to: '2026-12-31' }, { max_candidates: 9 }, { max_weekly_hours: 0 }, { from: 'soon' }]) {

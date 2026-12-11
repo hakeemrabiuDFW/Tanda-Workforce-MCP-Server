@@ -260,7 +260,7 @@ export const proposeCoverTool: Tool = {
     const [leave, unavailability] = poolIds.length
       ? await Promise.all([
           soft(warnings, 'leave', [] as Rec[], () => client.getLeaveRequests(range)),
-          soft(warnings, 'unavailability', [] as Rec[], () => client.getUnavailability(range)),
+          soft(warnings, 'unavailability', [] as Rec[], () => client.getUnavailability(range), { notFoundOk: true }),
         ])
       : [[], []];
 

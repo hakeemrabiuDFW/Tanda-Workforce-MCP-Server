@@ -123,6 +123,15 @@ describe('tanda_propose_cover', () => {
     expect(res.content.rows.map((r) => r.user_id)).toContain(7);
   });
 
+  it('when Tanda answers 404 for unavailability (#135), still proposes cover and says unavailability was not checked', async () => {
+    const { client } = tanda({ unavailability: () => ({ __status: 404, body: {} }) });
+    const res = await run(client, { user_id: 1, date: DAY });
+    expect(res.isError).toBeUndefined();
+    expect(res.content.warnings).toEqual([{ check: 'unavailability', reason: 'not available from Tanda (404)' }]);
+    expect(res.content.summary.checks_skipped).toEqual(['unavailability']);
+    expect(res.content.rows.map((r) => r.user_id)).toContain(7);
+  });
+
   it('only offers a Supervisor-department shift to supervisors', async () => {
     const { client } = tanda();
     const res = await run(client, { user_id: 20, date: DAY });

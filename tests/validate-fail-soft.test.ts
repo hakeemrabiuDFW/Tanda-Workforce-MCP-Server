@@ -40,6 +40,15 @@ describe('WFM-002 tanda_validate_schedule fails soft per check', () => {
     expect(issues(res.content.rows[3])).toMatch(/double-booked/);
   });
 
+  it('when Tanda answers 404 for unavailability (#135), every other check still runs and one warning is returned', async () => {
+    const res = await run(routes({ '/unavailability': () => ({ __status: 404, body: {} }) }).client, 'tanda_validate_schedule', { shifts });
+    expect(res.isError).toBeFalsy();
+    expect(res.content.warnings).toEqual([{ check: 'unavailability', reason: 'not available from Tanda (404)' }]);
+    expect(res.content.summary.checks_skipped).toEqual(['unavailability']);
+    expect(issues(res.content.rows[0])).toMatch(/overlaps existing schedule 50/);
+    expect(issues(res.content.rows[1])).toMatch(/approved leave/);
+  });
+
   it('without the roster scope, skips roster conflicts and says the weekly total is partial', async () => {
     const res = await run(routes({ '/schedules': () => ({ __status: 403, body: {} }) }).client, 'tanda_validate_schedule', { shifts });
     expect(res.content.warnings!.map((w) => w.check).sort()).toEqual(['roster_conflicts', 'unavailability', 'weekly_hours']);
