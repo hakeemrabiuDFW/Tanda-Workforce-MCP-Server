@@ -86,7 +86,7 @@ export async function loadAvailability(client: TandaClient, data: CoverageData, 
   if (!userIds.length) return;
   [data.leave, data.unavailability] = await Promise.all([
     soft(warnings, 'suggestions.leave', null as Rec[] | null, () => client.getLeaveRequests({ from, to, user_ids: userIds })),
-    soft(warnings, 'suggestions.unavailability', null as Rec[] | null, () => client.getUnavailability({ from, to, user_ids: userIds })),
+    soft(warnings, 'suggestions.unavailability', null as Rec[] | null, () => client.getUnavailability({ from, to, user_ids: userIds }), { notFoundOk: true }),
   ]);
 }
 

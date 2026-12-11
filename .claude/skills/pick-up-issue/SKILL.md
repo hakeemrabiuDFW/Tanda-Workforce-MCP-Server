@@ -50,7 +50,14 @@ branch = one PR. Production only ever receives what passed on staging.
   - `## Evidence`: **Before** / **After**, e.g. the failing and passing test or the
     tool output before and after.
   - `## Merge Danger`: `**Door:**` one-way or two-way, and `**Blast Radius:**`.
-  The gate rejects a body missing any of these headings.
+  - `## Intent`: Type (feature, bugfix, ci or codebase), the Issue it does, the
+    business-intent issue it Serves, what Users get and what it is Proven by
+    (see the `pr` skill). Check it first with
+    `.github/scripts/pr-intent.sh --offline --repo hakeemrabiuDFW/Tanda-Workforce-MCP-Server --base staging --head <branch> <body-file>`.
+  The gate rejects a body missing any of these headings, and the required
+  `pr-intent` check blocks the merge until the Intent block passes.
+  Never merge a PR while its `pr-intent` check is red or missing: fix the
+  `## Intent` block in the PR body (editing the body re-runs the check).
 - `pr-pipeline` runs checks plus the Standards and Spec Claude reviewers;
   `pr-gate` labels `risk:*`, posts the reviews and decides.
 - Fix every blocking finding and every failed check, then push again. Reply to
@@ -82,7 +89,8 @@ branch = one PR. Production only ever receives what passed on staging.
 ## 4. Promote to production
 
 - Batch: once every issue picked up in this round passes on staging, open one
-  PR from `staging` into `main` listing the issues, with the same template.
+  PR from `staging` into `main` listing the issues, with the same template; its
+  `## Intent` holds only `**Type:** release`.
 - **Hard requirement:** never merge the release PR unless its `staging-gate`
   check is green. That check runs `npm run smoke` and `npm run smoke:writes`
   (create, duplicate, update, deactivate, approval preview) against staging at

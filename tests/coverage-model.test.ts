@@ -86,6 +86,14 @@ describe('WFM-006 coverage suggestions and supervision model', () => {
     expect((none.content.suggestions || []).every((s) => s.action === 'unfilled')).toBe(true);
   });
 
+  it('when Tanda answers 404 for unavailability (#135), still answers and only suggests supervisors already rostered', async () => {
+    const rostered = [...staffAll, sched(5, 100, 12, '08:00', 4)];
+    const res = await run(routes(rostered, () => ({ __status: 404, body: {} })).client, 'tanda_coverage', { from: d, to: d });
+    expect(res.isError).toBeFalsy();
+    expect(res.content.warnings).toEqual([{ check: 'suggestions.unavailability', reason: 'not available from Tanda (404)' }]);
+    expect((res.content.suggestions || []).map((s) => s.user_id).filter(Boolean)).toEqual([100]);
+  });
+
   it('does not claim availability was unconfirmed when there were no gaps to fill', async () => {
     const covered = [sched(1, 1, 11, '17:00', 5), sched(4, 100, 12, '17:00', 5)];
     const res = await run(routes(covered, () => ({ __status: 403, body: {} })).client, 'tanda_coverage', { from: d, to: d });
