@@ -89,7 +89,7 @@ export const validateScheduleTool: Tool = {
       [existing, leave, unavailable, people] = await Promise.all([
         soft(rosterWarnings, 'roster_conflicts', [] as Rec[], () => client.getSchedules({ from, to, user_ids: userIds })),
         soft(warnings, 'leave', [] as Rec[], () => client.getLeaveRequests({ from, to, user_ids: userIds })),
-        soft(warnings, 'unavailability', [] as Rec[], () => client.getUnavailability({ from, to, user_ids: userIds })),
+        soft(warnings, 'unavailability', [] as Rec[], () => client.getUnavailability({ from, to, user_ids: userIds }), { notFoundOk: true }),
         soft(warnings, 'active_user', peopleFrom([]), () => loadPeople(client)),
       ]);
       // Without the roster, the weekly total only counts the proposed shifts.

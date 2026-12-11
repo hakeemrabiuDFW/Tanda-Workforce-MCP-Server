@@ -90,7 +90,7 @@ export const leaveImpactTool: Tool = {
       loadOrg(client),
       loadPeople(client),
       client.getSchedules({ from: week.start(from), to: week.end(to) }),
-      soft(warnings, 'unavailability', [] as Rec[], () => client.getUnavailability(span)),
+      soft(warnings, 'unavailability', [] as Rec[], () => client.getUnavailability(span), { notFoundOk: true }),
     ]);
 
     // The shifts each request would leave open, inside the range
